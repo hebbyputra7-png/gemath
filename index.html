@@ -554,8 +554,7 @@
         import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // Tempel firebaseConfig milik proyek Firebase-mu di sini (Firebase Console > Project settings > Your apps). Kosongkan jika memakai lingkungan yang sudah menyediakannya.
-        const MY_FIREBASE_CONFIG = null; // contoh: { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." }
-
+        const MY_FIREBASE_CONFIG = { apiKey: "AIzaSyB6g1h2mdzyTR9XvddoHuL1wiI-6froJgo", authDomain: "gemath-bb916.firebaseapp.com", projectId: "gemath-bb916", storageBucket: "gemath-bb916.firebasestorage.app", messagingSenderId: "181091608722", appId: "1:181091608722:web:f0b648bea46738d2e65e4b" }
         window.gamathCloud = {
             ready: false, uid: null, user: null, configured: false, players: [], _lb: false,
             async init() {
