@@ -554,7 +554,15 @@
         import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // Tempel firebaseConfig milik proyek Firebase-mu di sini (Firebase Console > Project settings > Your apps). Kosongkan jika memakai lingkungan yang sudah menyediakannya.
-        const MY_FIREBASE_CONFIG = { apiKey: "AIzaSyB6g1h2mdzyTR9XvddoHuL1wiI-6froJgo", authDomain: "gemath-bb916.firebaseapp.com", projectId: "gemath-bb916", storageBucket: "gemath-bb916.firebasestorage.app", messagingSenderId: "181091608722", appId: "1:181091608722:web:f0b648bea46738d2e65e4b" }
+        const MY_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyB6g1h2mdzyTR9XvddoHuL1wiI-6froJgo",
+            authDomain: "gemath-bb916.firebaseapp.com",
+            projectId: "gemath-bb916",
+            storageBucket: "gemath-bb916.firebasestorage.app",
+            messagingSenderId: "181091608722",
+            appId: "1:181091608722:web:f0b648bea46738d2e65e4b"
+        }; // contoh: { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." }
+
         window.gamathCloud = {
             ready: false, uid: null, user: null, configured: false, players: [], _lb: false,
             async init() {
@@ -1187,7 +1195,9 @@
         const AVATARS = ['🧑‍🎓', '🚀', '🦊', '🐱', '🤖', '⚡'];
         const REWARDS = { mudah: 10, menengah: 20, hots: 40 };
         const XP_REWARDS = { mudah: 15, menengah: 25, hots: 50 };
-        const COSTS = { hint: 15, fifty: 25, skip: 40 };
+        const BASE_COSTS = { hint: 15, fifty: 25, skip: 40 };
+        const disc = () => (shopData.discUntil > Date.now() ? 0.5 : 1);
+        const COSTS = { get hint() { return Math.ceil(BASE_COSTS.hint * disc()); }, get fifty() { return Math.ceil(BASE_COSTS.fifty * disc()); }, get skip() { return Math.ceil(BASE_COSTS.skip * disc()); } };
 
         const REWARDED_KEY = 'gamath_rewarded_v1';
 
@@ -1418,6 +1428,7 @@
         }
 
         function addCoins(amount, label = '', delay = 0) {
+            if (shopData.x2Until > Date.now()) amount *= 2;
             coins += amount;
             totalCoinsEarned += amount;
             persistCoins();
@@ -2173,15 +2184,28 @@
             { id: 'kingdom', icon: '🏰', name: 'Kingdom of Numbers', topic: 'Aritmetika • Persen • Aljabar', desc: 'Kumpulkan pajak, beli wilayah, dan taklukkan 6 wilayah sebelum 15 giliran habis.' },
             { id: 'treasure', icon: '🗺️', name: 'Treasure Hunt', topic: 'Koordinat • Geometri', desc: 'Jawab soal untuk mendapat koordinat harta, lalu gali di peta 5×5.' },
             { id: 'stock', icon: '📈', name: 'Math Stock Exchange', topic: 'Persen • Peluang', desc: 'Investasi virtual 6 ronde. Atur risiko dan selesaikan soal untuk mengeksekusi order.' },
-            { id: 'tower', icon: '🛡️', name: 'Math Tower Defense', topic: 'Persamaan • Fungsi • Hitung', desc: 'Bangun menara dengan menjawab soal dan tahan 6 gelombang musuh.' }
+            { id: 'tower', icon: '🛡️', name: 'Math Tower Defense', topic: 'Persamaan • Fungsi • Hitung', desc: 'Bangun menara dengan menjawab soal dan tahan 6 gelombang musuh.' },
+            { id: 'daily', icon: '📅', name: 'Tantangan Harian', topic: 'Campuran • 5 soal/hari', desc: 'Soal sama untuk semua pemain tiap hari. Main berturut-turut untuk streak dan bonus koin!' },
+            { id: 'boss', icon: '👹', name: 'Boss Battle', topic: 'Soal HOTS campuran', desc: 'Kalahkan monster dengan jawaban benar sebelum nyawamu habis.' },
+            { id: 'duel', icon: '🤝', name: 'Duel 1 vs 1', topic: 'Online • Campuran', desc: 'Tantang temanmu lewat kode ruang. Soal sama, yang cepat dan benar menang.' },
+            { id: 'blitz', icon: '⚡', name: 'Kilat 60 Detik', topic: 'Campuran • Kombo', desc: 'Jawab sebanyak mungkin dalam 60 detik. Kombo beruntun melipatgandakan poin!' },
+            { id: 'race', icon: '🏎️', name: 'Math Race', topic: 'Campuran • Balapan', desc: 'Jawaban benar memajukan mobilmu. Capai garis finis sebelum 3 bot.' },
+            { id: 'memory', icon: '🃏', name: 'Kartu Pasangan', topic: 'Aritmetika • Aljabar • Persen', desc: 'Cocokkan soal dengan jawabannya. Makin sedikit langkah, makin tinggi skor.' },
+            { id: 'shop', icon: '🛒', name: 'Toko Koin', topic: 'Belanja', desc: 'Tukar koin dengan Koin x2, diskon booster, dan avatar premium.' },
+            { id: 'class', icon: '🏫', name: 'Mode Kelas', topic: 'Online • Guru & murid', desc: 'Masuk dengan kode kelas dari gurumu. 10 soal sama, peringkat kelas tampil langsung.' }
         ];
 let gmBest = loadJSON('gemath_best_modes', {});
         if (!gmBest || typeof gmBest !== 'object' || Array.isArray(gmBest)) gmBest = {};
-        const bestLabel = id => gmBest[id] ? `🏅 Skor terbaik: ${gmBest[id]}` : '🏅 Belum ada rekor';
+        let dailyData = loadJSON('gemath_daily', {}); if (!dailyData || typeof dailyData !== 'object' || Array.isArray(dailyData)) dailyData = {};
+        let shopData = loadJSON('gemath_shop', {}); if (!shopData || typeof shopData !== 'object' || Array.isArray(shopData)) shopData = {};
+        shopData = { x2Until: Number(shopData.x2Until) || 0, discUntil: Number(shopData.discUntil) || 0, av: Array.isArray(shopData.av) ? shopData.av : [] };
+        const todayStr = (off = 0) => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4 + off * 864e5).toISOString().slice(0, 10);
+        const bestLabel = id => id === 'shop' ? '🪙 Belanja pakai koinmu' : id === 'daily' ? `🔥 Streak ${(dailyData.last === todayStr() || dailyData.last === todayStr(-1)) ? (dailyData.streak || 0) : 0} hari` : (gmBest[id] ? `🏅 Skor terbaik: ${gmBest[id]}` : '🏅 Belum ada rekor');
         const SCORE = {
             escape: s => s.tries * 100 + s.code.length * 50, battle: s => s.pts, detective: s => s.tries * 100 + s.clues * 50,
             kingdom: s => s.lands * 100 + Math.max(0, 15 - s.turn) * 10 + s.gold, treasure: s => s.digs * 100 + s.energy * 25 + s.clues * 50,
-            stock: s => Math.round(s.cash), tower: s => s.hp * 50 + s.towers * 20 + s.wave * 10
+            stock: s => Math.round(s.cash), tower: s => s.hp * 50 + s.towers * 20 + s.wave * 10,
+            daily: s => s.pts, boss: s => s.hp * 20 + 100, duel: s => s.pts, blitz: s => s.pts, race: s => Math.max(0, 30 - s.q) * 10, memory: s => Math.max(0, 300 - s.moves * 10), class: s => s.pts
         };
         function initGames() {
             document.head.insertAdjacentHTML('beforeend', '<style>@keyframes gmShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}@keyframes gmPop{0%{transform:scale(.92);opacity:.4}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}.gm-shake{animation:gmShake .4s}.gm-pop{animation:gmPop .45s}#gm-body>*{animation:gmPop .35s}</style>');
@@ -2189,7 +2213,7 @@ let gmBest = loadJSON('gemath_best_modes', {});
             $('topic-cards-grid').insertAdjacentHTML('beforebegin', `
               <section class="mb-10">
                 <h2 class="text-2xl font-extrabold text-white mb-1">🎮 Mode Seru</h2>
-                <p class="text-sm text-slate-400 mb-4">7 game matematika. Menang pertama kali di tiap mode memberi +25 🪙 dan +30 XP.</p>
+                <p class="text-sm text-slate-400 mb-4">15 mode seru. Menang pertama kali di tiap mode memberi +25 🪙 dan +30 XP.</p>
                 <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">${GAMES.map(g => `
                   <button onclick="gmOpen('${g.id}')" class="glass-card rounded-2xl p-4 text-left transition hover:scale-[1.02]">
                     <div class="text-3xl mb-2">${g.icon}</div><div class="font-bold text-white">${g.name}</div>
@@ -2207,14 +2231,42 @@ let gmBest = loadJSON('gemath_best_modes', {});
                 </div>
               </div>`);
         }
-function renderBoard() {
+function roomGame(s, total, bonus, intro) { // dipakai Duel & Mode Kelas: soal sama untuk semua pemain di satu ruang
+            const c = window.gamathCloud;
+            if (!(c && c.ready)) return menu([['Tutup', gmClose]], 'Mode ini butuh koneksi online (Firebase). Cek koneksimu atau masuk akun dulu.');
+            if (!s.code) {
+                $('gm-body').innerHTML = `<div class="text-sm text-slate-200 mb-2">${intro}</div><input id="gm-room" maxlength="8" placeholder="Kode ruang" class="w-full p-3 rounded-xl bg-slate-900/70 border border-white/10 text-white uppercase mb-3"><button id="gm-go" class="w-full px-4 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-semibold text-sm">Masuk Ruang</button>`;
+                $('gm-go').onclick = () => {
+                    s.code = ($('gm-room').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || Math.random().toString(36).slice(2, 6).toUpperCase()).slice(0, 8);
+                    s.mode = 'online'; window.onRoomUpdate = renderBoard;
+                    gamathRoom.join(s.code, { name: (playerProfile ? playerProfile.name : 'Pemain').slice(0, 20), avatar: playerProfile ? playerProfile.avatar : '🧑‍🎓', pts: 0, round: 1, done: false });
+                    roomGame(s, total, bonus, intro);
+                };
+                return;
+            }
+            renderBoard();
+            $('gm-status').textContent = `Ruang ${s.code}  Soal ${s.round}/${total}  ⭐ ${s.pts}`;
+            RNG = seeded(s.code + ':' + s.round); const t0 = Date.now();
+            ask(ALLK, ok => {
+                if (GS !== s) return;
+                if (ok) s.pts += 10 + (bonus ? Math.max(0, 5 - Math.floor((Date.now() - t0) / 3000)) : 0);
+                s.round++; const fin = s.round > total;
+                gamathRoom.update({ pts: s.pts, round: s.round, done: fin });
+                if (!fin) return roomGame(s, total, bonus, intro);
+                const rank = gamathRoom.players.filter(p => p.id !== gamathCloud.uid && p.pts > s.pts).length + 1;
+                gmEnd(rank === 1, `Peringkat sementara #${rank} (${s.pts} poin). Papan skor di atas terus diperbarui saat pemain lain selesai.`);
+            });
+            RNG = Math.random;
+        }
+        function renderBoard() {
             const el = $('gm-board'), r = window.gamathRoom; if (!el || !r || !GS || GS.mode !== 'online') return;
             const l = [...r.players].sort((a, b) => b.pts - a.pts).slice(0, 8);
             el.innerHTML = `<div class="font-bold text-cyan-300 mb-1">🌐 Ruang ${escapeHtml(GS.code)} (${r.players.length} pemain, bagikan kodenya!)</div>` +
                 l.map((p, i) => `<div class="${p.id === gamathCloud.uid ? 'text-amber-300 font-bold' : ''}">${i + 1}. ${escapeHtml(p.avatar || '🧑')} ${escapeHtml(p.name || 'Pemain')} — ${Math.min(100, Math.max(0, Number(p.pts) || 0))} poin ${p.done ? '✅' : '⏳ r' + (Number(p.round) || 1)}</div>`).join('');
         }
-        function gmClose() { $('gm-modal').classList.add('hidden'); GS = null; RNG = Math.random; window.onRoomUpdate = null; if (window.gamathRoom) gamathRoom.leave(); $('gm-board').innerHTML = ''; }
+        function gmClose() { $('gm-modal').classList.add('hidden'); if (GS && GS.tm) clearInterval(GS.tm); GS = null; RNG = Math.random; window.onRoomUpdate = null; if (window.gamathRoom) gamathRoom.leave(); $('gm-board').innerHTML = ''; }
         function gmOpen(id) {
+            if (GS && GS.tm) clearInterval(GS.tm);
             GID = id; const g = GAMES.find(x => x.id === id);
             $('gm-title').textContent = `${g.icon} ${g.name}`;
             $('gm-modal').classList.remove('hidden');
@@ -2222,7 +2274,10 @@ function renderBoard() {
                 escape: { code: [], tries: 3, note: '' }, battle: { mode: null, lives: 3, pts: 0, round: 1, bots: Array.from({ length: 19 }, () => ({ pts: 0, alive: true })) },
                 detective: { brief: false, left: [0, 1, 2, 3], culprit: R(0, 3), tries: 4, clues: 0, log: [] },
                 kingdom: { gold: 30, lands: 1, turn: 0, msg: '' }, treasure: { tx: R(0, 4), ty: R(0, 4), clues: 0, energy: 4, digs: 3, hint: '' },
-                stock: { cash: 1000, round: 1, p: R(4, 7) * 10, msg: '' }, tower: { hp: 10, wave: 1, towers: 1, qleft: 2, msg: '' }
+                stock: { cash: 1000, round: 1, p: R(4, 7) * 10, msg: '' }, tower: { hp: 10, wave: 1, towers: 1, qleft: 2, msg: '' },
+                daily: { i: 0, pts: 0 }, boss: { hp: 5, bhp: 8, name: pick(['🐉 Naga Aljabar', '👻 Hantu Trigonometri', '🗿 Raksasa Statistika', '🧙 Penyihir Peluang']) },
+                duel: { mode: null, pts: 0, round: 1 }, blitz: { pts: 0, combo: 0, best: 0, go: false }, race: { me: 0, bots: [0, 0, 0], q: 0 },
+                memory: {}, shop: {}, class: { mode: null, pts: 0, round: 1 }
             };
             GS = init[id]; MODES[id]();
         }
@@ -2246,6 +2301,7 @@ function renderBoard() {
             $('gm-body').querySelectorAll('.gm-m').forEach((el, i) => el.onclick = btns[i][1]);
         }
         function gmEnd(win, msg) {
+            if (GS && GS.tm) clearInterval(GS.tm);
             const score = SCORE[GID](GS); let extra = '';
             if (win) { if (score > (gmBest[GID] || 0)) { gmBest[GID] = score; saveItem('gemath_best_modes', JSON.stringify(gmBest)); extra += '<div class="text-emerald-300 font-bold mt-2">🎉 REKOR BARU!</div>'; const el = $('gmb-' + GID); if (el) el.textContent = bestLabel(GID); } }
             extra += `<div class="text-cyan-300 mt-1">⭐ Skor ${score} • ${bestLabel(GID)}</div>`;
@@ -2364,6 +2420,90 @@ function renderBoard() {
                     s.round++; s.p = R(4, 7) * 10; MODES.stock(); }); };
                 menu([['Investasi 25% (aman)', () => go(0.25)], ['Investasi 50% (sedang)', () => go(0.5)], ['Investasi 100% (berani!)', () => go(1)]],
                     `${s.msg ? s.msg + '<br>' : ''}Peluang saham naik: <b>${s.p}%</b> (naik +20%, turun −15%). Pilih risikomu lalu hitung soal untuk eksekusi order.`);
+            },
+            daily() {
+                const s = GS, t = todayStr();
+                if (dailyData.done === t) return menu([['Tutup', gmClose]], `✅ Tantangan hari ini selesai! Skor ${dailyData.score}/50. 🔥 Streak ${dailyData.streak} hari. Kembali besok untuk 5 soal baru.`);
+                $('gm-status').textContent = `📅 ${t}  Soal ${s.i + 1}/5  ⭐ ${s.pts}`;
+                RNG = seeded('daily:' + t + ':' + s.i);
+                ask(ALLK, ok => {
+                    if (GS !== s) return; if (ok) s.pts += 10; s.i++;
+                    if (s.i < 5) return MODES.daily();
+                    const streak = dailyData.last === todayStr(-1) ? (dailyData.streak || 0) + 1 : 1, bonus = 10 + 5 * Math.min(streak, 10);
+                    dailyData = { done: t, last: t, streak, score: s.pts }; saveItem('gemath_daily', JSON.stringify(dailyData));
+                    addCoins(bonus, `+${bonus} 🪙 Streak ${streak} hari!`);
+                    gmEnd(s.pts >= 30, `Skor ${s.pts}/50. 🔥 Streak ${streak} hari, bonus +${bonus} 🪙. Kembali besok!`);
+                });
+                RNG = Math.random;
+            },
+            boss() {
+                const s = GS;
+                $('gm-status').textContent = `${s.name}  👹 ${'█'.repeat(s.bhp)}${'░'.repeat(8 - s.bhp)}  ❤️ ${s.hp}`;
+                if (s.bhp <= 0) return gmEnd(true, `${s.name} tumbang! Kamu pahlawan matematika.`);
+                if (s.hp <= 0) return gmEnd(false, `${s.name} terlalu kuat... latihan lagi lalu balas dendam!`);
+                ask(['alg', 'geo', 'func', 'prob', 'stat', 'logic'], ok => { if (GS !== s) return; ok ? s.bhp-- : s.hp--; MODES.boss(); }, `⚔️ ${s.name} mengamuk! Jawab benar untuk menyerang balik.`);
+            },
+            duel() { roomGame(GS, 5, true, 'Masukkan kode ruang yang sama dengan temanmu, atau kosongkan untuk membuat ruang baru lalu bagikan kodenya. 5 soal sama untuk kalian berdua, jawaban cepat dapat bonus poin.'); },
+            class() { roomGame(GS, 10, false, 'Masukkan KODE KELAS dari gurumu. Semua murid dengan kode sama mendapat 10 soal yang sama dan peringkat kelas tampil langsung. Kosongkan untuk membuat kelas baru (kamu jadi pembuat kodenya).'); },
+            blitz() {
+                const s = GS;
+                if (!s.go) {
+                    s.go = true; s.end = Date.now() + 60000;
+                    s.tm = setInterval(() => {
+                        if (GS !== s) return clearInterval(s.tm);
+                        const r = Math.ceil((s.end - Date.now()) / 1000);
+                        if (r <= 0) { clearInterval(s.tm); gmEnd(s.pts >= 100, `Waktu habis! Skor ${s.pts}, kombo terbaik ${s.best}.`); }
+                        else $('gm-status').textContent = `⚡ ${r} dtk  ⭐ ${s.pts}  🔥 Kombo ${s.combo}`;
+                    }, 250);
+                }
+                ask(ALLK, ok => {
+                    if (GS !== s || Date.now() >= s.end) return;
+                    if (ok) { s.combo++; s.best = Math.max(s.best, s.combo); s.pts += 10 + Math.min(s.combo, 5) * 2; } else s.combo = 0;
+                    MODES.blitz();
+                });
+            },
+            race() {
+                const s = GS;
+                $('gm-board').innerHTML = [['Kamu', s.me], ['Bot A', s.bots[0]], ['Bot B', s.bots[1]], ['Bot C', s.bots[2]]].map(([n, p]) => { p = Math.min(10, p);
+                    return `<div class="font-mono ${n === 'Kamu' ? 'text-amber-300' : ''}">${n.padEnd(5, '\u00a0')} ${'▬'.repeat(p)}🏎️${'·'.repeat(10 - p)}🏁</div>`; }).join('');
+                $('gm-status').textContent = `🏁 Soal ${s.q + 1}/25`;
+                ask(ALLK, ok => {
+                    if (GS !== s) return; s.q++; if (ok) s.me++;
+                    s.bots = s.bots.map(p => p + (Math.random() < 0.45 ? 1 : 0));
+                    if (s.me >= 10) return gmEnd(true, 'Kamu menyentuh garis finis pertama!');
+                    if (Math.max(...s.bots) >= 10) return gmEnd(false, 'Bot lebih cepat, coba lagi!');
+                    if (s.q >= 25) return gmEnd(false, 'Kehabisan soal sebelum finis.');
+                    MODES.race();
+                });
+            },
+            memory() {
+                const s = GS;
+                if (!s.cards) {
+                    let ps; do { ps = Array.from({ length: 6 }, () => GEN[pick(['arith', 'alg', 'pct', 'func'])]()); } while (new Set(ps.map(g => g.ans)).size < 6 || new Set(ps.map(g => g.q)).size < 6);
+                    s.cards = ps.flatMap((g, i) => [{ id: i, t: g.q }, { id: i, t: String(g.ans) }]).sort(() => Math.random() - 0.5).map(c => ({ ...c, up: false, ok: false }));
+                    s.moves = 0; s.sel = []; s.lock = false;
+                }
+                $('gm-status').textContent = `🃏 Langkah ${s.moves}  Cocok ${s.cards.filter(c => c.ok).length / 2}/6`;
+                $('gm-body').innerHTML = `<div class="text-xs text-slate-300 mb-2">Cocokkan setiap soal dengan jawabannya.</div><div class="grid grid-cols-3 gap-2">${s.cards.map((c, i) => `<button data-i="${i}" class="gm-c min-h-[64px] p-1.5 rounded-xl text-[11px] border text-white ${c.ok ? 'bg-emerald-500/25 border-emerald-400/40' : c.up ? 'bg-cyan-500/20 border-cyan-400/40' : 'bg-slate-800 border-white/10'}">${c.up || c.ok ? escapeHtml(c.t) : '❓'}</button>`).join('')}</div>`;
+                $('gm-body').querySelectorAll('.gm-c').forEach(b => b.onclick = () => {
+                    const c = s.cards[+b.dataset.i]; if (s.lock || c.up || c.ok) return;
+                    c.up = true; s.sel.push(c);
+                    if (s.sel.length === 2) {
+                        s.moves++; const [a, d] = s.sel;
+                        if (a.id === d.id) { a.ok = d.ok = true; s.sel = []; sfx('ok'); if (s.cards.every(x => x.ok)) return gmEnd(true, `Semua pasangan cocok dalam ${s.moves} langkah!`); }
+                        else { s.lock = true; sfx('bad'); setTimeout(() => { a.up = d.up = false; s.sel = []; s.lock = false; if (GS === s) MODES.memory(); }, 800); }
+                    }
+                    MODES.memory();
+                });
+            },
+            shop() {
+                const s = GS, now = Date.now(), L = t => t > now ? ` (aktif ${Math.ceil((t - now) / 60000)} mnt)` : '';
+                const equip = a => { playerProfile = { ...(playerProfile || { name: 'Siswa X' }), avatar: a }; saveItem(PROFILE_KEY, JSON.stringify(playerProfile)); updateProfileUI(); };
+                $('gm-status').textContent = `💰 Koin: ${coins}`;
+                const items = [[`✨ Koin ×2 selama 30 menit, 60 🪙${L(shopData.x2Until)}`, 60, () => { shopData.x2Until = Math.max(Date.now(), shopData.x2Until) + 18e5; }],
+                    [`🏷️ Diskon booster 50% selama 30 menit, 40 🪙${L(shopData.discUntil)}`, 40, () => { shopData.discUntil = Math.max(Date.now(), shopData.discUntil) + 18e5; }],
+                    ...['👑', '🦄', '🚀', '🐉'].map(a => { const own = shopData.av.includes(a); return [own ? `${a} Pakai avatar ini (dimiliki)` : `${a} Avatar premium, 30 🪙`, own ? 0 : 30, () => { if (!own) shopData.av.push(a); equip(a); }]; })];
+                menu(items.map(([label, price, fn]) => [label, () => { if (price && !spendCoins(price)) return; fn(); saveItem('gemath_shop', JSON.stringify(shopData)); sfx('ok'); MODES.shop(); }]), 'Belanja pakai koin hasil belajarmu!');
             },
             tower() {
                 const s = GS;
